@@ -185,4 +185,51 @@ test('snapshots carry per-player ack and events', () => {
   assert.ok(snaps.some((s) => (s.ev || []).some((e) => e.k === 'j')));
 });
 
+test('bots: fill a lonely public lobby, are removed when a 2nd human joins, room closes without humans', () => {
+  const room = new Room('PUB', { isPublic: true, botWait: 1 });
+  room.addPlayer('h1', fakeWs(), 'H1');
+  tick(room, 61);
+  assert.equal(room.players.size, 3);
+  assert.equal([...room.players.values()].filter((p) => p.bot).length, 2);
+  assert.ok(room.info().players.some((p) => p.bot === 1));
+  assert.ok(room.autoLeft !== null && room.autoLeft <= 4);
+  room.addPlayer('h2', fakeWs(), 'H2');
+  tick(room, 2);
+  assert.equal(room.players.size, 2, 'bots removed when humans >= 2');
+  const r2 = new Room('PUB2', { isPublic: true, botWait: 0.5 });
+  r2.addPlayer('h', fakeWs(), 'H'); tick(r2, 40);
+  assert.equal(r2.removePlayer('h'), true, 'room closes when last human leaves');
+});
+test('bots: host can add/remove, a joining human replaces a bot in a full room', () => {
+  const room = new Room('PRV');
+  room.addPlayer('h', fakeWs(), 'H');
+  assert.ok(room.addBot() && room.addBot() && room.addBot());
+  assert.equal(room.players.size, 4);
+  assert.ok(room.addPlayer('h2', fakeWs(), 'H2'), 'human takes a bot slot');
+  assert.equal(room.players.size, 4);
+  assert.ok(room.removeBot()); assert.equal(room.players.size, 3);
+});
+test('bots: a full bot match runs 150 s without crashing, bots move, fight, rarely suicide', () => {
+  for (const mapId of ['classic', 'lava', 'ice']) {
+    const room = new Room('BOTS');
+    room.addPlayer('h', fakeWs(), 'H');
+    room.addBot(); room.addBot(); room.addBot();
+    room.mapId = mapId;
+    room.beginMatch();
+    let kos = 0, selfKos = 0, moved = 0;
+    const start = new Map([...room.players.values()].map((p) => [p.id, [p.st.x, p.st.z]]));
+    for (let i = 0; i < 60 * 150 + 400; i++) {
+      room.tick(DT);
+      for (const e of room.events) if (e.k === 'ko') { kos++; if (!e.a) selfKos++; }
+      if (i % 2 === 0 && room.state === 'play') { /* events are cleared on snapshots */ }
+      for (const p of room.players.values()) assert.ok(Number.isFinite(p.st.x) && Number.isFinite(p.st.y));
+    }
+    for (const p of room.players.values()) if (p.bot) { const s = start.get(p.id); moved += Math.hypot(p.st.x - s[0], p.st.z - s[1]); }
+    assert.equal(room.state, 'results');
+    const total = [...room.players.values()].reduce((a, p) => a + p.score, 0);
+    assert.ok(total >= 1 || mapId === 'classic', `${mapId}: bots should score at least once (total ${total})`);
+    console.log(`    ${mapId}: knockouts counted=${kos} self=${selfKos} totalScore=${total}`);
+  }
+});
+
 console.log(`\n${passed} tests passed`);

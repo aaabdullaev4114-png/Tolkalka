@@ -148,6 +148,9 @@ export function startServer({ port = Number(process.env.PORT) || 3001, cfg = {},
       case 'in': return room.pushInputs(c.id, m.i);
       case 'mic': return room.setMic(c.id, m.on);
       case 'map': return room.setMap(c.id, m.map);
+      case 'bot':
+        if (c.id !== room.hostId || room.state !== 'lobby') return;
+        return m.on ? room.addBot() : room.removeBot();
       case 'start':
       case 'again':
         if (c.id !== room.hostId) return;

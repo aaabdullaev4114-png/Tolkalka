@@ -32,7 +32,7 @@ export class VoiceChat {
   /** Called on every room update with the list of players in the room. */
   sync(players) {
     if (!this.supported || !this.selfId) return;
-    const ids = new Set(players.map((p) => p.id).filter((id) => id !== this.selfId));
+    const ids = new Set(players.filter((p) => !p.bot).map((p) => p.id).filter((id) => id !== this.selfId));
     for (const id of [...this.peers.keys()]) if (!ids.has(id)) this.closePeer(id);
     for (const id of ids) {
       if (!this.peers.has(id)) this.createPeer(id, this.selfId < id);

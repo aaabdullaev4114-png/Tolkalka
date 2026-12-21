@@ -52,3 +52,6 @@ export const COLORS = [
 export const F_JUMP = 1;
 export const F_DASH = 2;
 export const F_PUSH = 4;
+
+export const BOT_WAIT = 6;    // quick play: seconds alone in a public lobby before bots join
+export const BOT_TOTAL = 3;   // ... players in the room after bots join (1 human + 2 bots)

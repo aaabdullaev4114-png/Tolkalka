@@ -1,13 +1,13 @@
 // A game room: lobby, match flow and the authoritative 60 Hz simulation.
 
 import {
-  AUTO_START, AUTO_START_FULL,
+  AUTO_START, AUTO_START_FULL, BOT_WAIT, BOT_TOTAL,
   DT, R, SNAPSHOT_EVERY, PUSH_RANGE, PUSH_CONE, PUSH_FORCE, DASH_FORCE, KNOCK_UP,
   RESPAWN_DELAY, INVULN_TIME, ROUND_TIME, COUNTDOWN_TIME, LAST_HIT_WINDOW,
   MAX_PLAYERS, MIN_PLAYERS, F_JUMP, F_DASH, F_PUSH,
 } from '../shared/constants.js';
 import { MAPS } from '../shared/maps.js';
-import { stepPlayer, newPlayerState, hazardAt, EV_JUMP, EV_DASH, EV_PUSH } from '../shared/sim.js';
+import { stepPlayer, newPlayerState, hazardAt, groundTop, EV_JUMP, EV_DASH, EV_PUSH } from '../shared/sim.js';
 
 const OPEN = 1;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -32,7 +32,11 @@ export class Room {
     this.autoLeft = null; // public rooms: seconds until automatic start
     this.autoN = 0;
     this.autoStart = cfg.autoStart || AUTO_START;
+    this.botWaitMax = cfg.botWait ?? BOT_WAIT;
+    this.botWait = 0;
   }
+
+  humanCount() { let n = 0; for (const p of this.players.values()) if (!p.bot) n++; return n; }
 
   get map() { return MAPS[this.mapId]; }
 
@@ -48,7 +52,7 @@ export class Room {
     return {
       t: 'room', code: this.code, pub: this.isPublic, auto: this.autoLeft === null ? null : Math.ceil(this.autoLeft), host: this.hostId, map: this.mapId, state: this.state,
       players: [...this.players.values()].map((p) => ({
-        id: p.id, name: p.name, c: p.color, mic: p.mic, host: p.id === this.hostId,
+        id: p.id, name: p.name, c: p.color, mic: p.mic, host: p.id === this.hostId, bot: p.bot ? 1 : 0,
       })),
     };
   }
@@ -56,6 +60,7 @@ export class Room {
 
   // ---------- membership ----------
   addPlayer(id, ws, name) {
+    if (this.players.size >= MAX_PLAYERS && this.state === 'lobby' && !String(id).startsWith('bot_')) this.removeBot(true);
     if (this.players.size >= MAX_PLAYERS) return null;
     const used = new Set([...this.players.values()].map((p) => p.color));
     let color = 0;
@@ -70,11 +75,31 @@ export class Room {
     return p;
   }
 
+  addBot() {
+    if (this.state !== 'lobby' || this.players.size >= MAX_PLAYERS) return false;
+    const names = ['Max', 'Luna', 'Rex', 'Kiki', 'Zed', 'Mimi'];
+    const used = new Set([...this.players.values()].map((p) => p.name));
+    const nm = 'Bot ' + (names.find((n) => !used.has('Bot ' + n)) || 'X');
+    const p = this.addPlayer('bot_' + Math.random().toString(36).slice(2, 7), null, nm);
+    if (!p) return false;
+    p.bot = { t: 0, target: null, jitter: 0, pushCd: 1, dashCd: 3, jumpCd: 1, stuck: 0, strafe: 0 };
+    this.broadcastRoom();
+    return true;
+  }
+
+  removeBot(silent = false) {
+    const bots = [...this.players.values()].filter((p) => p.bot).sort((a, b) => b.order - a.order);
+    if (!bots.length || this.state !== 'lobby') return false;
+    this.players.delete(bots[0].id);
+    if (!silent) this.broadcastRoom();
+    return true;
+  }
+
   /** Returns true when the room is now empty. */
   removePlayer(id) {
     if (!this.players.has(id)) return this.players.size === 0;
     this.players.delete(id);
-    if (this.players.size === 0) return true;
+    if (this.humanCount() === 0) { this.players.clear(); return true; }
     if (this.hostId === id) {
       this.hostId = [...this.players.values()].sort((a, b) => a.order - b.order)[0].id;
     }
@@ -172,6 +197,18 @@ export class Room {
   // ---------- simulation ----------
   tickLobby(dt) {
     if (!this.isPublic || this.state !== 'lobby') { this.autoLeft = null; return; }
+    const humans = this.humanCount();
+    if (humans >= 2 && this.players.size > humans) { while (this.removeBot(true)); this.broadcastRoom(); }
+    if (humans === 1 && this.players.size === 1) {
+      this.botWait += dt;
+      if (this.botWait >= this.botWaitMax) {
+        this.botWait = 0;
+        while (this.players.size < BOT_TOTAL) if (!this.addBot()) break;
+        this.autoN = this.players.size; this.autoLeft = 4;
+        this.broadcastRoom();
+        return;
+      }
+    } else this.botWait = 0;
     const n = this.players.size;
     if (n < MIN_PLAYERS) {
       if (this.autoLeft !== null) { this.autoLeft = null; this.broadcastRoom(); }
@@ -208,7 +245,7 @@ export class Room {
           continue;
         }
         if (p.invT > 0) p.invT = Math.max(0, p.invT - dt);
-        this.processInputs(p, dt);
+        if (p.bot) this.botStep(p, dt); else this.processInputs(p, dt);
       }
       this.resolvePlayers();
       for (const p of this.players.values()) {
@@ -221,6 +258,54 @@ export class Room {
     }
 
     if (this.tickN % SNAPSHOT_EVERY === 0) this.sendSnapshot();
+  }
+
+  // ---------- bots ----------
+  botStep(p, dt) {
+    const b = p.bot, s = p.st;
+    b.t -= dt; b.pushCd -= dt; b.dashCd -= dt; b.jumpCd -= dt; b.strafe -= dt;
+    if (b.t <= 0) {
+      b.t = 0.15 + Math.random() * 0.25;
+      let best = null, bd = 1e9;
+      for (const o of this.players.values()) {
+        if (o === p || !o.alive) continue;
+        const d = Math.hypot(o.st.x - s.x, o.st.z - s.z);
+        if (d < bd) { bd = d; best = o; }
+      }
+      b.target = best ? best.id : null;
+      b.jitter = (Math.random() - 0.5) * 0.7;
+    }
+    const tg = b.target ? this.players.get(b.target) : null;
+    let dx = 0, dz = 0, dist = 99;
+    if (tg && tg.alive) {
+      dx = tg.st.x - s.x; dz = tg.st.z - s.z; dist = Math.hypot(dx, dz) || 1; dx /= dist; dz /= dist;
+    }
+    const c = Math.cos(b.jitter), sn = Math.sin(b.jitter);
+    let mx = dx * c - dz * sn, mz = dx * sn + dz * c;
+    const safe = (x, z) => {
+      const g = groundTop(this.map, x, z, s.y);
+      return g !== -Infinity && g > s.y - 1.2 && !hazardAt(this.map, { x, y: g, z });
+    };
+    const unsafe = !safe(s.x + mx * 1.4, s.z + mz * 1.4);
+    if (unsafe) {
+      const cd = Math.hypot(s.x, s.z) || 1;
+      mx = -s.x / cd; mz = -s.z / cd;
+      if (!safe(s.x + mx * 1.4, s.z + mz * 1.4)) { mx = 0; mz = 0; }
+    }
+    if (b.strafe > 0) { const t = mx; mx = -mz; mz = t; }
+    let jump = false, dash = false, push = false;
+    const moving = mx !== 0 || mz !== 0;
+    const sp = Math.hypot(s.vx, s.vz);
+    if (moving && sp < 1.2 && s.g) {
+      b.stuck += dt;
+      if (b.stuck > 0.35) { jump = true; b.stuck = 0; if (Math.random() < 0.5) b.strafe = 0.5; }
+    } else b.stuck = 0;
+    if (!jump && s.g && b.jumpCd <= 0 && Math.random() < 0.01) { jump = true; b.jumpCd = 2 + Math.random() * 3; }
+    if (tg && tg.alive && tg.invT <= 0) {
+      if (dist < 1.9 && b.pushCd <= 0) { push = true; b.pushCd = 0.9 + Math.random() * 0.9; }
+      else if (dist > 3 && dist < 7 && b.dashCd <= 0 && !unsafe && safe(s.x + dx * 4, s.z + dz * 4)) { dash = true; b.dashCd = 2.5 + Math.random() * 3; }
+    }
+    this.stepOne(p, { seq: 0, mx, mz, jump, dash, push }, false);
   }
 
   processInputs(p, dt) {

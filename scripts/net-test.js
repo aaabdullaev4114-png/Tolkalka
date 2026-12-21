@@ -5,7 +5,7 @@ import { startServer } from '../server/index.js';
 import { stepPlayer, newPlayerState } from '../shared/sim.js';
 import { MAPS } from '../shared/maps.js';
 
-const srv = startServer({ port: 0, quiet: true, cfg: { roundTime: 4, autoStart: 1 } });
+const srv = startServer({ port: 0, quiet: true, cfg: { roundTime: 4, autoStart: 1, botWait: 0.5 } });
 await new Promise((r) => srv.server.once('listening', r));
 const port = srv.server.address().port;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -170,6 +170,29 @@ try {
   const qj3 = await q3.wait((m) => m.t === 'joined');
   assert.notEqual(qj3.code, qj1.code); ok('quick play: running match is not joined, new public room opened');
   for (const b of [q1, q2, q3]) b.ws.terminate();
+
+  // bots: a lonely quick-play player gets bot opponents and a match starts by itself
+  const lone = new Bot('Lone'); await lone.connect();
+  lone.send({ t: 'quick', name: 'Lone' });
+  await lone.wait((m) => m.t === 'joined');
+  await lone.wait((m) => m.t === 'match', 6000);
+  const rm = lone.last('room');
+  assert.ok(rm.players.filter((p) => p.bot).length === 2); ok('quick play alone: 2 bots join and the match auto-starts');
+  await sleep(1500);
+  const snap = lone.last('s');
+  const botIds = rm.players.filter((p) => p.bot).map((p) => p.id);
+  assert.ok(snap.p.filter((p) => botIds.includes(p.i)).every((p) => Number.isFinite(p.x)));
+  ok('bots appear in snapshots');
+  lone.send({ t: 'rtc', to: botIds[0], d: { x: 1 } });
+  lone.ws.terminate();
+  // host adds a bot in a private room
+  const ph = new Bot('PH'); await ph.connect();
+  ph.send({ t: 'create', name: 'PH' }); await ph.wait((m) => m.t === 'joined');
+  ph.send({ t: 'bot', on: true }); await sleep(200);
+  assert.equal(ph.last('room').players.filter((p) => p.bot).length, 1); ok('host can add a bot in a private room');
+  ph.send({ t: 'bot', on: false }); await sleep(200);
+  assert.equal(ph.last('room').players.filter((p) => p.bot).length, 0); ok('host can remove the bot');
+  ph.ws.terminate();
 
   const health = await fetch(`http://localhost:${port}/health`).then((r) => r.json());
   assert.equal(health.ok, true); ok('/health endpoint');

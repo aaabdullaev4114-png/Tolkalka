@@ -20,6 +20,8 @@ export class UI {
     const click = (id, name) => $(id).addEventListener('click', () => this.h[name]?.());
     click('btn-create', 'create');
     click('btn-quick', 'quick');
+    click('btn-bot-add', 'botAdd');
+    click('btn-bot-del', 'botDel');
     for (const id of ['btn-help', 'btn-lobby-help', 'btn-pause-help']) $(id).addEventListener('click', () => this.showHelp(true));
     $('help-close').addEventListener('click', () => this.showHelp(false));
     $('help').addEventListener('click', (e) => { if (e.target === $('help')) this.showHelp(false); });
@@ -136,6 +138,9 @@ export class UI {
 
     const start = $('btn-start');
     start.style.display = isHost ? '' : 'none';
+    $('bot-row').style.display = isHost ? '' : 'none';
+    $('btn-bot-add').disabled = room.players.length >= MAX_PLAYERS;
+    $('btn-bot-del').disabled = !room.players.some((p) => p.bot);
     start.disabled = room.players.length < 2;
     $('lobby-hint').textContent = room.auto != null
       ? t('autoStart', { n: room.auto })
@@ -154,8 +159,8 @@ export class UI {
       <span class="dot" style="background:${col}"></span>
       <span class="pname">${esc(p.name)}${me ? ` <small class="muted">(${esc(t('you'))})</small>` : ''}</span>
       ${p.host ? '<span class="crown" title="' + esc(t('host')) + '">👑</span>' : ''}
-      <span class="pmic ${p.mic ? 'on' : ''}" title="${esc(p.mic ? t('micOn') : t('micOff'))}">🎤</span>
-      ${me || !lobby ? '' : `<button class="mute ${muted ? 'is-muted' : ''}" data-pid="${p.id}" title="${esc(t('muteTip'))}">${muted ? '🔇' : '🔊'}</button>`}
+      ${p.bot ? '<span class="pmic" title="bot">🤖</span>' : `<span class="pmic ${p.mic ? 'on' : ''}" title="${esc(p.mic ? t('micOn') : t('micOff'))}">🎤</span>`}
+      ${me || !lobby || p.bot ? '' : `<button class="mute ${muted ? 'is-muted' : ''}" data-pid="${p.id}" title="${esc(t('muteTip'))}">${muted ? '🔇' : '🔊'}</button>`}
     </li>`;
   }
 
@@ -187,8 +192,8 @@ export class UI {
       return `<div class="row ${me ? 'me' : ''} ${p.alive ? '' : 'dead'} ${voice?.speaking.has(p.id) ? 'speaking' : ''}">
         <span class="dot" style="background:${col}"></span>
         <span class="pname">${esc(p.name)}</span>
-        <span class="pmic ${p.mic ? 'on' : ''}">🎤</span>
-        ${me ? '' : `<button class="mute ${muted ? 'is-muted' : ''}" data-pid="${p.id}" title="${esc(t('muteTip'))}">${muted ? '🔇' : '🔊'}</button>`}
+        ${p.bot ? '<span class="pmic">🤖</span>' : `<span class="pmic ${p.mic ? 'on' : ''}">🎤</span>`}
+        ${me || p.bot ? '' : `<button class="mute ${muted ? 'is-muted' : ''}" data-pid="${p.id}" title="${esc(t('muteTip'))}">${muted ? '🔇' : '🔊'}</button>`}
         <span class="score">${p.score}</span>
       </div>`;
     }).join('');

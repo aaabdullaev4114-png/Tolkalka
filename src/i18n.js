@@ -3,9 +3,11 @@
 const D = {
   ru: {
     loading: 'Загрузка…',
+    botAdd: '🤖 + Бот',
+    botDel: '🤖 − Бот',
     quickPlay: '⚡ Быстрая игра',
     quickHint: 'Сразу в открытую комнату к другим игрокам',
-    waitQuick: 'Ищем соперников… Можно позвать друга по коду комнаты.',
+    waitQuick: 'Ищем соперников… Если никого нет, добавим ботов.',
     autoStart: 'Матч начнётся через {n} с',
     help: 'Как играть',
     howToPlay: 'Как играть',
@@ -16,7 +18,7 @@ const D = {
       <ul><li><b>WASD / стрелки</b> — бег</li><li><b>Пробел</b> — прыжок</li><li><b>Shift</b> — рывок (сбивает того, в кого врезался)</li><li><b>E или клик</b> — толчок (бьёт конусом перед тобой, вплотную)</li><li><b>Телефон:</b> джойстик слева, кнопки ✋ толчок, ⚡ рывок, ⤒ прыжок</li></ul>
       <h3>Очки</h3><ul><li>+1 — ты сбросил соперника (в течение 4 с после твоего удара)</li><li>−1 — ты упал сам (ниже 0 не уходит)</li><li>Чем чаще игрока бьют, тем дальше его отбрасывает</li><li>После падения — респавн через 2 с и 2 с неуязвимости</li></ul>
       <h3>Карты</h3><ul><li><b>Классическая</b> — платформы, колонны, ящики</li><li><b>Лавовая</b> — вокруг лава</li><li><b>Ледяная</b> — скользко, тормозишь не сразу</li></ul>
-      <h3>Комнаты</h3><ul><li><b>Быстрая игра</b> — открытая комната, матч стартует сам, когда набралось 2+ игроков</li><li><b>Создать комнату</b> — приватная, зови друзей по коду, хозяин сам выбирает карту и жмёт СТАРТ</li></ul>
+      <h3>Комнаты</h3><ul><li><b>Быстрая игра</b> — открытая комната, матч стартует сам, когда набралось 2+ игроков. Если никого нет, через несколько секунд придут боты</li><li><b>Создать комнату</b> — приватная, зови друзей по коду, хозяин сам выбирает карту, может добавить ботов и жмёт СТАРТ</li></ul>
       <h3>Голос</h3><p>Кнопка 🎤 включает микрофон (браузер спросит разрешение). Слышат только игроки комнаты. Рядом с игроком 🔊 — выключить его звук. Подсказка: клавиша H или F1 открывает эту справку.</p>`,
     nickname: 'Ваше имя',
     createRoom: 'Создать комнату',
@@ -85,9 +87,11 @@ const D = {
     respawn: 'Возрождение через {n}…',
   },
   en: {
+    botAdd: '🤖 + Bot',
+    botDel: '🤖 − Bot',
     quickPlay: '⚡ Quick play',
     quickHint: 'Jump straight into an open room with other players',
-    waitQuick: 'Looking for opponents… You can also invite a friend with the room code.',
+    waitQuick: 'Looking for opponents… If nobody joins, bots will fill in.',
     autoStart: 'Match starts in {n} s',
     help: 'How to play',
     howToPlay: 'How to play',
@@ -98,7 +102,7 @@ const D = {
       <ul><li><b>WASD / arrows</b> — move</li><li><b>Space</b> — jump</li><li><b>Shift</b> — dash (knocks back whoever you hit)</li><li><b>E or click</b> — push (a short cone in front of you)</li><li><b>Mobile:</b> joystick on the left, buttons ✋ push, ⚡ dash, ⤒ jump</li></ul>
       <h3>Scoring</h3><ul><li>+1 — you knocked someone off (within 4 s of your hit)</li><li>−1 — you fell on your own (never below 0)</li><li>The more a player is hit, the further they fly</li><li>After a fall: respawn in 2 s with 2 s of invulnerability</li></ul>
       <h3>Maps</h3><ul><li><b>Classic</b> — platforms, pillars, crates</li><li><b>Lava</b> — lava all around</li><li><b>Ice</b> — slippery, you slide</li></ul>
-      <h3>Rooms</h3><ul><li><b>Quick play</b> — open room, the match starts automatically once 2+ players are in</li><li><b>Create room</b> — private, invite friends by code, the host picks the map and presses START</li></ul>
+      <h3>Rooms</h3><ul><li><b>Quick play</b> — open room, the match starts automatically once 2+ players are in. If nobody joins, bots fill in after a few seconds</li><li><b>Create room</b> — private, invite friends by code, the host picks the map, can add bots and presses START</li></ul>
       <h3>Voice</h3><p>The 🎤 button turns your mic on (the browser will ask). Only players in your room hear you. Use 🔊 next to a player to mute them. Tip: press H or F1 to open this help.</p>`,
     loading: 'Loading…',
     nickname: 'Your name',

@@ -35,6 +35,8 @@ export class Game {
   wireUI() {
     const ui = this.ui;
     ui.h.quick = () => this.connectAnd((name) => this.net.send({ t: 'quick', name }));
+    ui.h.botAdd = () => this.net.send({ t: 'bot', on: true });
+    ui.h.botDel = () => this.net.send({ t: 'bot', on: false });
     ui.h.helpOpen = () => { this.input.reset(); this.helpOpen = true; };
     ui.h.helpClose = () => { this.helpOpen = false; };
     ui.h.create = () => this.connectAnd((name) => this.net.send({ t: 'create', name }));
@@ -487,7 +489,7 @@ export class Game {
     // scoreboard
     const list = this.room ? this.room.players.map((p) => {
       const e = mt.latest.get(p.id);
-      return { id: p.id, name: p.name, c: p.c, mic: p.mic, score: e ? e.sc : 0, alive: e ? !!e.al : true };
+      return { id: p.id, name: p.name, c: p.c, bot: p.bot, mic: p.mic, score: e ? e.sc : 0, alive: e ? !!e.al : true };
     }) : [];
     ui.renderBoard(list, this.selfId, this.voice);
 

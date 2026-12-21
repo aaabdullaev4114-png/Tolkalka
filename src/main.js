@@ -13,14 +13,17 @@ import { MAP_IDS } from '../shared/maps.js';
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
 async function boot() {
-  setLang(navigator.language);
+  const urlLang = new URLSearchParams(location.search).get('lang');
+  setLang(urlLang || 'en');
   applyI18n();
   const ui = new UI();
   ui.setProgress(0.05, t('loading'));
 
   // 1. Yandex SDK + saved progress
   await ya.init();
-  setLang(ya.lang);
+  if (urlLang) setLang(urlLang);
+  else if (ya.sdk) setLang(ya.lang); // Yandex Games: localise by the player's platform language
+  else setLang('en');
   applyI18n();
   ui.setProgress(0.25, t('loading'));
   await nextFrame();
