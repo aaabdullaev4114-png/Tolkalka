@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1b1f3b">
+  <title>MINI ARENA</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23ff4d6d%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%288%27 fill=%27%23ffd23f%27/%3E%3C/svg%3E">
+  <!-- Yandex Games SDK. On Yandex hosting /sdk.js exists; elsewhere the server returns an empty script. -->
+  <script src="/sdk.js"></script>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+
+  <div id="ui">
+    <!-- LOADING -->
+    <section id="loading" class="screen active">
+      <div class="panel center">
+        <div class="logo">MINI<span>ARENA</span></div>
+        <div class="bar"><div id="loadbar"></div></div>
+        <div id="loadtext" class="muted" data-i18n="loading"></div>
+      </div>
+    </section>
+
+    <!-- MAIN MENU -->
+    <section id="menu" class="screen">
+      <div class="panel">
+        <div class="logo">MINI<span>ARENA</span></div>
+        <label class="field">
+          <span data-i18n="nickname"></span>
+          <input id="nick" maxlength="14" autocomplete="off" spellcheck="false">
+        </label>
+        <button id="btn-quick" class="btn primary big" data-i18n="quickPlay"></button>
+        <div class="muted small hint" data-i18n="quickHint"></div>
+        <button id="btn-create" class="btn big" data-i18n="createRoom"></button>
+        <div class="or"><span data-i18n="or"></span></div>
+        <div class="join-row">
+          <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" data-i18n-ph="codePh">
+          <button id="btn-join" class="btn big" data-i18n="join"></button>
+        </div>
+        <div id="menu-error" class="error"></div>
+        <div id="stats" class="muted small"></div>
+        <div id="controls-hint" class="muted small hint"></div>
+        <div class="icon-row">
+          <button id="btn-snd" class="icon" aria-label="sound">🔊</button>
+          <button id="btn-fs" class="icon" aria-label="fullscreen">⛶</button>
+          <button id="btn-help" class="icon" data-i18n-title="help" aria-label="help">?</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOBBY -->
+    <section id="lobby" class="screen">
+      <div class="panel wide">
+        <div class="lobby-top">
+          <div>
+            <div class="muted small" data-i18n="roomCode"></div>
+            <div class="code-row">
+              <div id="room-code" class="room-code">----</div>
+              <button id="btn-copy" class="btn small" data-i18n="copy"></button>
+            </div>
+          </div>
+          <div class="icon-row">
+            <button id="btn-lobby-mic" class="icon mic-btn" data-i18n-title="mic" aria-label="microphone">🎤</button>
+            <button id="btn-lobby-snd" class="icon" aria-label="sound">🔊</button>
+            <button id="btn-lobby-fs" class="icon" aria-label="fullscreen">⛶</button>
+            <button id="btn-lobby-help" class="icon" data-i18n-title="help" aria-label="help">?</button>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="col">
+            <h3 data-i18n="players"></h3>
+            <ul id="lobby-players" class="players"></ul>
+          </div>
+          <div class="col">
+            <h3 data-i18n="map"></h3>
+            <div id="map-cards" class="maps"></div>
+          </div>
+        </div>
+
+        <div id="lobby-hint" class="muted center-text"></div>
+        <div class="row-buttons">
+          <button id="btn-leave" class="btn" data-i18n="leave"></button>
+          <button id="btn-start" class="btn primary big" data-i18n="start"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HUD -->
+    <section id="hud" class="screen">
+      <div id="hud-time" class="hud-time">2:30</div>
+      <div id="hud-board" class="hud-board"></div>
+      <div id="hud-feed" class="hud-feed"></div>
+      <div id="hud-center" class="hud-center"></div>
+      <div id="hud-info" class="hud-info"></div>
+      <div class="hud-buttons">
+        <button id="btn-hud-mic" class="icon mic-btn" data-i18n-title="mic" aria-label="microphone">🎤</button>
+        <button id="btn-menu" class="icon" aria-label="menu">☰</button>
+      </div>
+      <div id="hud-ping" class="hud-ping"></div>
+
+      <div id="touch">
+        <div id="joy-zone"></div>
+        <div id="joy-base"><div id="joy-knob"></div></div>
+        <div class="tbtns">
+          <button id="tb-push" class="tbtn">✋</button>
+          <button id="tb-dash" class="tbtn">⚡</button>
+          <button id="tb-jump" class="tbtn big">⤒</button>
+        </div>
+      </div>
+
+      <div id="pause" class="overlay hidden">
+        <div class="panel center">
+          <h2 data-i18n="menu"></h2>
+          <button id="btn-resume" class="btn primary" data-i18n="resume"></button>
+          <button id="btn-pause-snd" class="btn" data-i18n="sound"></button>
+          <button id="btn-pause-fs" class="btn" data-i18n="fullscreen"></button>
+          <button id="btn-pause-help" class="btn" data-i18n="howToPlay"></button>
+          <button id="btn-pause-leave" class="btn danger" data-i18n="leave"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="results" class="screen">
+      <div class="panel center">
+        <div class="muted small" data-i18n="results"></div>
+        <h2 id="res-title"></h2>
+        <ul id="res-list" class="players results"></ul>
+        <div id="res-wait" class="muted"></div>
+        <div class="row-buttons">
+          <button id="btn-res-leave" class="btn" data-i18n="leave"></button>
+          <button id="btn-tolobby" class="btn" data-i18n="toLobby"></button>
+          <button id="btn-again" class="btn primary" data-i18n="playAgain"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HELP -->
+    <div id="help" class="overlay hidden">
+      <div class="panel help-panel">
+        <h2 data-i18n="howToPlay"></h2>
+        <div id="help-body" class="help-body"></div>
+        <button id="help-close" class="btn primary" data-i18n="close"></button>
+      </div>
+    </div>
+
+    <!-- MODAL -->
+    <div id="modal" class="overlay hidden">
+      <div class="panel center">
+        <h2 id="modal-title"></h2>
+        <p id="modal-text" class="muted"></p>
+        <div class="row-buttons">
+          <button id="modal-cancel" class="btn" data-i18n="cancel"></button>
+          <button id="modal-ok" class="btn primary" data-i18n="allow"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
