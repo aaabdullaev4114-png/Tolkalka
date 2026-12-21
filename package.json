@@ -14,7 +14,8 @@
     "build": "vite build",
     "start": "node server/index.js",
     "test": "node scripts/sim-test.js && node scripts/net-test.js",
-    "pack:yandex": "node scripts/pack-yandex.js"
+    "pack:yandex": "node scripts/pack-yandex.js",
+    "pack:crazygames": "node scripts/pack-crazygames.js"
   },
   "dependencies": {
     "ws": "^8.23.4"
